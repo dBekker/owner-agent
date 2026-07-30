@@ -1,0 +1,28 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: owner
+      POSTGRES_PASSWORD: owner
+      POSTGRES_DB: owner_agent
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U owner -d owner_agent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      OWNER_AGENT_MODE: ${OWNER_AGENT_MODE:-demo}
+      OWNER_AGENT_DATABASE_URL: postgresql://owner:owner@db:5432/owner_agent
+      OWNER_AGENT_OPENAI_API_KEY: ${OWNER_AGENT_OPENAI_API_KEY:-}
+    ports: ["8000:8000"]
+
+volumes:
+  pgdata:
